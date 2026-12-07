@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vòng quay chữ cái h - k</title>
+
+<style>
+@font-face {
+  font-family: UTMAvo;
+  src: url("UTM-Avo.ttf") format("truetype");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --pink: #ff8eaa;
+  --blue: #72c7ef;
+  --yellow: #ffcf5c;
+  --purple: #a991ed;
+  --ink: #24324a;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: UTMAvo, Arial, sans-serif;
+  background: linear-gradient(135deg, #fff0f5, #e8f7ff, #fff8df);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+header {
+  text-align: center;
+  padding: 10px 12px 4px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 42px);
+  color: #e94e87;
+  font-weight: bold;
+}
+
+.subtitle {
+  margin-top: 4px;
+  font-size: clamp(15px, 2vw, 23px);
+  color: #46617e;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 16px;
+  padding: 11px 20px;
+  font-family: UTMAvo, Arial, sans-serif;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0,0,0,.12);
+  transition: .2s;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0,0,0,.12);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mode-btn {
+  background: white;
+  color: #52657d;
+  border: 2px solid #d8e4f0;
+}
+
+.mode-btn.active {
+  background: #ff8eaa;
+  color: white;
+  border-color: #ff8eaa;
+}
+
+.spin-btn {
+  background: #ffbd45;
+  color: #603b00;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+.reset-btn {
+  background: #8dd8bd;
+  color: #155b45;
+}
+
+main {
+  width: 100%;
+  min-height: calc(100vh - 130px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px 14px;
+}
+
+.stage {
+  width: min(1200px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr);
+  align-items: center;
+  gap: clamp(15px, 3vw, 35px);
+}
+
+.wheel-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: min(100%, min(68vh, 650px));
+  aspect-ratio: 1;
+}
+
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: clamp(7px, 1.3vw, 13px) solid white;
+  box-shadow: 0 8px 24px rgba(65, 87, 120, .22);
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(
+    from 0deg,
+    #ff9db5 0deg 45deg,
+    #8bd5f5 45deg 90deg,
+    #ffe078 90deg 135deg,
+    #b7a1f5 135deg 180deg,
+    #ffb6a2 180deg 225deg,
+    #8bdcc4 225deg 270deg,
+    #ffc1dc 270deg 315deg,
+    #a8d8ff 315deg 360deg
+  );
+  transition: transform 8s cubic-bezier(.12,.72,.12,1);
+}
+
+.pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  transform-origin: top center;
+  z-index: 5;
+  width: 0;
+  height: 0;
+  border-left: clamp(15px, 2.5vw, 25px) solid transparent;
+  border-right: clamp(15px, 2.5vw, 25px) solid transparent;
+  border-top: clamp(30px, 4vw, 42px) solid #ef477b;
+  filter: drop-shadow(0 3px 2px rgba(0,0,0,.2));
+  transition: transform 0.06s ease-out;
+}
+
+/* Hiệu ứng kim rung nhẹ khi chạm vạch */
+.pointer.tick {
+  transform: translateX(-50%) rotate(-14deg);
+}
+
+.center-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 17%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  border: 5px solid #f3a5bf;
+  z-index: 3;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15);
+}
+
+.slice-content {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30%;
+  height: 34%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.slice-letter {
+  font-family: UTMAvo, Arial, sans-serif;
+  font-size: clamp(40px, 8vw, 90px);
+  font-weight: bold;
+  color: #263b58;
+  line-height: 1;
+}
+
+.slice-pic {
+  font-size: clamp(23px, 4vw, 48px);
+  line-height: 1.1;
+}
+
+.slice-word {
+  font-family: UTMAvo, Arial, sans-serif;
+  font-size: clamp(12px, 1.65vw, 19px);
+  font-weight: normal;
+  color: #25334b;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  min-height: 330px;
+  border-radius: 28px;
+  background: rgba(255,255,255,.92);
+  border: 5px solid #fff;
+  box-shadow: 0 8px 25px rgba(65, 87, 120, .15);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.result-title {
+  font-size: clamp(19px, 2.4vw, 28px);
+  font-weight: bold;
+  color: #e94e87;
+  margin-bottom: 12px;
+}
+
+.result .letter {
+  font-family: UTMAvo, Arial, sans-serif;
+  font-size: clamp(150px, 24vw, 300px);
+  font-weight: bold;
+  line-height: 1;
+  color: #e94e87;
+}
+
+.result .picture {
+  font-size: clamp(65px, 9vw, 110px);
+  line-height: 1.15;
+  margin: 5px 0;
+}
+
+.result .word {
+  font-family: UTMAvo, Arial, sans-serif;
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: normal;
+  color: #273b59;
+  line-height: 1.2;
+}
+
+.result .word .highlight {
+  color: #ed3c54;
+  font-weight: bold;
+}
+
+.result .small-letter {
+  margin-top: 12px;
+  background: #fff0f5;
+  color: #e94e87;
+  border-radius: 14px;
+  padding: 8px 22px;
+  font-size: clamp(20px, 2.5vw, 30px);
+  font-weight: bold;
+}
+
+.result .small-letter:empty {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  body {
+    overflow-y: auto;
+  }
+
+  header {
+    padding-top: 10px;
+  }
+
+  .toolbar {
+    gap: 7px;
+  }
+
+  button {
+    padding: 10px 13px;
+  }
+
+  main {
+    min-height: auto;
+    padding: 8px 12px 20px;
+  }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .wheel-wrap {
+    width: min(88vw, 440px);
+  }
+
+  .result {
+    width: min(88vw, 440px);
+    min-height: 210px;
+    padding: 12px;
+  }
+
+  .result .letter {
+    font-size: clamp(150px, 35vw, 230px);
+  }
+
+  .result .picture {
+    font-size: 65px;
+  }
+
+  .result .word {
+    font-size: 30px;
+  }
+
+  .slice-word {
+    font-size: clamp(11px, 3vw, 15px);
+  }
+}
+
+@media (max-width: 760px) and (orientation: landscape) {
+  main {
+    min-height: auto;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, .8fr);
+    gap: 10px;
+  }
+
+  .wheel-wrap {
+    width: min(52vw, 65vh);
+  }
+
+  .result {
+    width: 100%;
+    min-height: 180px;
+  }
+
+  .result .letter {
+    font-size: clamp(100px, 20vw, 190px);
+  }
+}
+
+@media (min-width: 761px) {
+  body {
+    overflow: hidden;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>VÒNG QUAY CHỮ CÁI</h1>
+  <div class="subtitle">Làm quen với chữ h – k</div>
+</header>
+
+<div class="toolbar">
+  <button class="mode-btn active" id="mode1" onclick="setMode(1)">
+    Cách chơi 1: Quay chữ cái
+  </button>
+  <button class="mode-btn" id="mode2" onclick="setMode(2)">
+    Cách chơi 2: Quay hình và từ
+  </button>
+  <button class="spin-btn" id="spinBtn" onclick="spinWheel()">
+    🎡 QUAY
+  </button>
+  <button class="reset-btn" onclick="resetGame()">
+    ↻ Chơi lại
+  </button>
+</div>
+
+<main>
+  <div class="stage">
+
+    <div class="wheel-area">
+      <div class="wheel-wrap">
+        <div class="pointer" id="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="center-hub"></div>
+      </div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="result-title">KẾT QUẢ</div>
+      <div class="letter" id="resultLetter"></div>
+      <div class="picture" id="resultPicture"></div>
+      <div class="word" id="resultWord"></div>
+      <div class="small-letter" id="resultSmallLetter"></div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const items = [
+  { word: "hoa", letter: "h", pic: "🌼" },
+  { word: "hươu", letter: "h", pic: "🦌" },
+  { word: "hổ", letter: "h", pic: "🐯" },
+  { word: "con khỉ", letter: "k", pic: "🐵" },
+  { word: "cái kéo", letter: "k", pic: "✂️" },
+  { word: "cái kẹo", letter: "k", pic: "🍬" },
+  { word: "hoa hồng", letter: "h", pic: "🌹" },
+  { word: "khăn", letter: "k", pic: "🧣" }
+];
+
+let mode = 1;
+let rotation = 0;
+let spinning = false;
+let spinTimeout = null;
+let animFrameId = null;
+
+// --- HỆ THỐNG ÂM THANH WEB AUDIO API ---
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+// Tiếng "tạch" mỗi khi kim lướt qua ranh giới 1 ô (45 độ)
+function playTickSound() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(750, now);
+  osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+
+  gain.gain.setValueAtTime(0.3, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.045);
+
+  // Rung nhẹ mũi kim đồng bộ với âm thanh
+  const pointer = document.getElementById("pointer");
+  pointer.classList.add("tick");
+  setTimeout(() => pointer.classList.remove("tick"), 60);
+}
+
+// Tiếng nhạc chuông vui tươi khi dừng lại và hiện kết quả
+function playWinSound() {
+  if (!audioCtx) return;
+  const notes = [523.25, 659.25, 783.99, 1046.50]; // Đô - Mi - Sol - Đố
+  notes.forEach((freq, i) => {
+    const now = audioCtx.currentTime + i * 0.1;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.35);
+  });
+}
+
+// Theo dõi góc quay thực tế để phát tiếng tạch chuẩn xác
+function trackWheelTicks() {
+  let lastSliceIndex = -1;
+
+  function step() {
+    if (!spinning) return;
+
+    const style = window.getComputedStyle(wheel);
+    const transform = style.transform;
+
+    if (transform && transform !== "none") {
+      const values = transform.split("(")[1].split(")")[0].split(",");
+      const a = parseFloat(values[0]);
+      const b = parseFloat(values[1]);
+      let angle = Math.round(Math.atan2(b, a) * (180 / Math.PI));
+      if (angle < 0) angle += 360;
+
+      // Mỗi ô rộng 45 độ -> xác định ô đang đi qua kim chỉ
+      const currentSliceIndex = Math.floor(angle / 45);
+      if (lastSliceIndex !== -1 && currentSliceIndex !== lastSliceIndex) {
+        playTickSound();
+      }
+      lastSliceIndex = currentSliceIndex;
+    }
+
+    animFrameId = requestAnimationFrame(step);
+  }
+
+  animFrameId = requestAnimationFrame(step);
+}
+// ----------------------------------------
+
+const wheel = document.getElementById("wheel");
+const resultLetter = document.getElementById("resultLetter");
+const resultPicture = document.getElementById("resultPicture");
+const resultWord = document.getElementById("resultWord");
+const resultSmallLetter = document.getElementById("resultSmallLetter");
+
+function drawWheel() {
+  wheel.innerHTML = "";
+
+  items.forEach((item, index) => {
+    const angle = index * 45 + 22.5;
+    const content = document.createElement("div");
+    content.className = "slice-content";
+
+    const radius = 33;
+    const rad = angle * Math.PI / 180;
+
+    content.style.left = (50 + radius * Math.sin(rad)) + "%";
+    content.style.top = (50 - radius * Math.cos(rad)) + "%";
+
+    if (mode === 1) {
+      content.innerHTML = `<div class="slice-letter">${item.letter}</div>`;
+    } else {
+      content.innerHTML = `
+        <div class="slice-pic">${item.pic}</div>
+        <div class="slice-word">${item.word}</div>
+      `;
+    }
+
+    wheel.appendChild(content);
+  });
+}
+
+function setMode(newMode) {
+  if (spinning) return;
+
+  mode = newMode;
+  document.getElementById("mode1").classList.toggle("active", mode === 1);
+  document.getElementById("mode2").classList.toggle("active", mode === 2);
+
+  resetGame();
+}
+
+function spinWheel() {
+  if (spinning) return;
+
+  initAudio(); // Kích hoạt âm thanh khi người dùng bấm nút
+  spinning = true;
+  document.getElementById("spinBtn").disabled = true;
+
+  // Xóa kết quả cũ khi bắt đầu lượt quay mới
+  resultLetter.textContent = "";
+  resultPicture.textContent = "";
+  resultWord.textContent = "";
+  resultSmallLetter.textContent = "";
+
+  const selectedIndex = Math.floor(Math.random() * items.length);
+
+  // Tính góc chuẩn xác dựa trên vị trí góc hiện tại của vòng quay
+  const centerAngle = selectedIndex * 45 + 22.5;
+  const targetStopAngle = (360 - centerAngle) % 360;
+  const currentAngle = rotation % 360;
+  const deltaAngle = (targetStopAngle - currentAngle + 360) % 360;
+  const extraTurns = 360 * (5 + Math.floor(Math.random() * 3));
+
+  rotation += extraTurns + deltaAngle;
+  wheel.style.transform = `rotate(${rotation}deg)`;
+
+  trackWheelTicks();
+
+  spinTimeout = setTimeout(() => {
+    cancelAnimationFrame(animFrameId);
+    showResult(selectedIndex);
+    playWinSound();
+    spinning = false;
+    document.getElementById("spinBtn").disabled = false;
+  }, 8050);
+}
+
+function showResult(index) {
+  const item = items[index];
+
+  if (mode === 1) {
+    resultLetter.textContent = item.letter;
+    resultPicture.textContent = "";
+    resultWord.textContent = "";
+    resultSmallLetter.textContent = "";
+  } else {
+    resultLetter.textContent = "";
+    resultPicture.textContent = item.pic;
+
+    // Tô đỏ đúng chữ cái mục tiêu (h hoặc k) trong từ
+    const regex = new RegExp(`(${item.letter})`, "gi");
+    const highlightedWord = item.word.replace(
+      regex,
+      `<span class="highlight">$1</span>`
+    );
+
+    resultWord.innerHTML = highlightedWord;
+    resultSmallLetter.textContent = "chữ " + item.letter;
+  }
+}
+
+function resetGame() {
+  clearTimeout(spinTimeout);
+  cancelAnimationFrame(animFrameId);
+  spinning = false;
+  document.getElementById("spinBtn").disabled = false;
+
+  rotation = 0;
+  wheel.style.transition = "none";
+  wheel.style.transform = "rotate(0deg)";
+
+  // Force reflow để reset transition mượt mà
+  void wheel.offsetWidth;
+  wheel.style.transition = "transform 8s cubic-bezier(.12,.72,.12,1)";
+
+  resultLetter.textContent = "";
+  resultPicture.textContent = "";
+  resultWord.textContent = "";
+  resultSmallLetter.textContent = "";
+
+  drawWheel();
+}
+
+drawWheel();
+</script>
+
+</body>
+</html>
